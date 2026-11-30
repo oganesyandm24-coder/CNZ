@@ -1,0 +1,73 @@
+---
+- name: Install Docker and deploy devops-final stack on localhost
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  vars:
+    deploy_dir: /opt/devops-final
+    source_dir: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Install Docker and Compose plugin on Debian or Ubuntu
+      when: ansible_os_family == 'Debian'
+      block:
+        - name: Install Docker packages from distribution repository
+          ansible.builtin.apt:
+            name:
+              - docker.io
+              - docker-compose-v2
+            state: present
+            update_cache: true
+            cache_valid_time: 3600
+
+        - name: Ensure Docker service is enabled and running
+          ansible.builtin.service:
+            name: docker
+            state: started
+            enabled: true
+
+    - name: Ensure deployment directory exists
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Copy Compose file
+      ansible.builtin.copy:
+        src: "{{ source_dir }}/docker-compose.yml"
+        dest: "{{ deploy_dir }}/docker-compose.yml"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Copy Prometheus configuration
+      ansible.builtin.copy:
+        src: "{{ source_dir }}/prometheus.yml"
+        dest: "{{ deploy_dir }}/prometheus.yml"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Copy application image build inputs
+      ansible.builtin.copy:
+        src: "{{ source_dir }}/{{ item.src }}"
+        dest: "{{ deploy_dir }}/{{ item.dest }}"
+        owner: root
+        group: root
+        mode: preserve
+      loop:
+        - { src: 'Dockerfile', dest: 'Dockerfile' }
+        - { src: '.dockerignore', dest: '.dockerignore' }
+        - { src: 'package.json', dest: 'package.json' }
+        - { src: 'src', dest: 'src' }
+
+    - name: Start stack with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ deploy_dir }}"
+        state: present
+        pull: missing
+        build: always

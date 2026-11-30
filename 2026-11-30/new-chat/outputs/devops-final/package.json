@@ -1,0 +1,14 @@
+{
+  "name": "devops-final",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js service with Prometheus, Grafana, GitHub Actions and Ansible deployment",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "node --check src/server.js && node --check test/server.test.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "prom-client": "15.1.3" }
+}
